@@ -1,4 +1,17 @@
 [{
+    "title" : "Kalpatru (Flash Science Fiction)",
+    "area" : "Science Fiction",
+    "theme" : "AI Dystopia",
+    "author" : "Arvind Kumar",
+    "date" : "21",
+    "month":  "12",
+    "duration": "4",
+    "location" : "Medium",
+    "url" : "https://medium.com/@arvind.k.panchal/kalpatru-d229bb78633e",
+    "description" : "Existence of a solution does not mean we have understood the problem...",
+    "image_src": "assets/blog_images/kalpatru.png",
+    "year" : "2026"
+},{
     "title" : "Cricket Had a Problem (Flash Science Fiction)",
     "area" : "Science Fiction",
     "theme" : "AI Dystopia",
