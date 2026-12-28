@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twinkling DNA Neuron Christmas Tree Forest</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030814;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #e2f0ff;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .ui-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(8, 18, 38, 0.85);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 12px;
+            padding: 16px 20px;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            max-width: 320px;
+            pointer-events: auto;
+            z-index: 10;
+        }
+        h1 {
+            font-size: 18px;
+            margin: 0 0 8px 0;
+            background: linear-gradient(45deg, #ffd700, #00d4ff, #50ffb0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        p {
+            font-size: 12px;
+            margin: 0 0 14px 0;
+            color: #a4c2e6;
+            line-height: 1.4;
+        }
+        .btn {
+            background: linear-gradient(135deg, #0072ff, #00d4ff);
+            border: none;
+            color: white;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: all 0.2s ease;
+            width: 100%;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 212, 255, 0.5);
+            background: linear-gradient(135deg, #0084ff, #33e0ff);
+        }
+        .legend {
+            font-size: 11px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+        .legend-item:last-child { margin-bottom: 0; }
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="ui-panel">
+        <h1>Neuron & DNA Forest</h1>
+        <p>An interactive, procedurally generated bioluminescent forest of unique neural Christmas trees with DNA boughs and blinking dendritic spine lights.</p>
+        <button class="btn" id="regen-btn">Regenerate New Forest</button>
+        <div class="legend">
+            <div class="legend-item"><span class="dot" style="background: #ffd700; box-shadow: 0 0 6px #ffd700;"></span> <strong>Soma:</strong> Star Tree-Topper</div>
+            <div class="legend-item"><span class="dot" style="background: #00ffd5; box-shadow: 0 0 6px #00ffd5;"></span> <strong>DNA Helices:</strong> Primary Boughs & Branches</div>
+            <div class="legend-item"><span class="dot" style="background: #39ff14; box-shadow: 0 0 6px #39ff14;"></span> <strong>Dendrites & Spines:</strong> Twinkling Festive Foliage</div>
+            <div class="legend-item"><span class="dot" style="background: #0077ff; box-shadow: 0 0 6px #0077ff;"></span> <strong>Axon & Myelin:</strong> Trunk & Base Stand</div>
+        </div>
+    </div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height;
+        let trees = [];
+        let snow = [];
+        let time = 0;
+
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * window.devicePixelRatio;
+            canvas.height = height * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            generateForest();
+        }
+
+        function random(min, max) { return Math.random() * (max - min) + min; }
+        function randomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+        class Tree {
+            constructor(x, y, scale, depth) {
+                this.x = x;
+                this.y = y;
+                this.scale = scale;
+                this.depth = depth;
+                this.treeHeight = random(180, 260) * scale;
+                this.widthRatio = random(0.65, 0.95);
+                
+                this.dnaTiers = randomInt(4, 7);
+                this.starPoints = randomInt(5, 8);
+                this.starSize = random(12, 18) * scale;
+                this.starHue = random(35, 55);
+                this.dnaHue = random(140, 200);
+                this.dendriteDensity = random(20, 35);
+                this.spineColorSet = [
+                    ['#ff3366', '#ffd700', '#00ffd5', '#39ff14', '#ff8800'],
+                    ['#ffd700', '#00ffcc', '#00ff66', '#0099ff', '#ff55bb'],
+                    ['#ff9900', '#39ff14', '#00ffff', '#ff22aa', '#ffff99'],
+                    ['#ff3333', '#ffd700', '#14ffd5', '#77ff33', '#ff00aa']
+                ][randomInt(0, 3)];
+                
+                this.tiers = [];
+                for (let i = 0; i < this.dnaTiers; i++) {
+                    let progress = (i + 1) / (this.dnaTiers + 1);
+                    let tierY = this.y - this.treeHeight * (1 - progress);
+                    let tierW = this.treeHeight * progress * this.widthRatio * 0.7;
+                    this.tiers.push({
+                        y: tierY,
+                        w: tierW,
+                        progress: progress,
+                        amplitude: random(10, 22) * scale,
+                        frequency: random(1.5, 2.5),
+                        phase: random(0, Math.PI * 2),
+                        dendrites: this.genDendritesForTier(tierY, tierW, progress)
+                    });
+                }
+                
+                this.myelinCount = randomInt(3, 5);
+                this.trunkBaseWidth = random(8, 14) * scale;
+                
+                this.lightPulseSeeds = [];
+                for (let i = 0; i < 120; i++) {
+                    this.lightPulseSeeds.push({
+                        rate: random(0.02, 0.08),
+                        phase: random(0, Math.PI * 2),
+                        color: this.spineColorSet[randomInt(0, this.spineColorSet.length - 1)],
+                        size: random(2.5, 4.5) * scale
+                    });
+                }
+            }
+
+            genDendritesForTier(tierY, tierW, progress) {
+                let count = Math.floor(this.dendriteDensity * progress);
+                let dendrites = [];
+                for (let i = 0; i < count; i++) {
+                    let side = Math.random() < 0.5 ? -1 : 1;
+                    let angle = side * random(0.1, 1.2);
+                    let length = random(15, 45) * this.scale * (0.4 + progress * 0.6);
+                    dendrites.push({
+                        offsetX: side * random(0, tierW * 0.6),
+                        offsetY: random(-10, 10) * this.scale,
+                        length: length,
+                        angle: angle,
+                        branches: randomInt(2, 4),
+                        spines: randomInt(4, 9)
+                    });
+                }
+                return dendrites;
+            }
+
+            drawSomaStar(t) {
+                let starY = this.y - this.treeHeight;
+                ctx.save();
+                ctx.translate(this.x, starY);
+                
+                let glowGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, this.starSize * 2.8);
+                glowGrad.addColorStop(0, `hsla(${this.starHue}, 100%, 75%, 0.8)`);
+                glowGrad.addColorStop(0.3, `hsla(${this.starHue}, 100%, 60%, 0.35)`);
+                glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = glowGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, this.starSize * 2.8, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                let points = this.starPoints * 2;
+                for (let i = 0; i < points; i++) {
+                    let angle = (i * Math.PI) / this.starPoints;
+                    let r = (i % 2 === 0) ? this.starSize : this.starSize * 0.45;
+                    r += Math.sin(t * 3 + i) * 1.5 * this.scale;
+                    let px = Math.cos(angle) * r;
+                    let py = Math.sin(angle) * r;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fillStyle = `hsla(${this.starHue}, 100%, 80%, 0.95)`;
+                ctx.fill();
+
+                ctx.strokeStyle = `hsla(${this.starHue}, 100%, 65%, 0.7)`;
+                ctx.lineWidth = 1.5 * this.scale;
+                for (let i = 0; i < this.starPoints; i++) {
+                    let angle = (i * Math.PI * 2) / this.starPoints - Math.PI / 2;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(angle) * this.starSize, Math.sin(angle) * this.starSize);
+                    let endX = Math.cos(angle) * this.starSize * 2.2;
+                    let endY = Math.sin(angle) * this.starSize * 2.2;
+                    ctx.quadraticCurveTo(
+                        Math.cos(angle + 0.1) * this.starSize * 1.6,
+                        Math.sin(angle + 0.1) * this.starSize * 1.6,
+                        endX, endY
+                    );
+                    ctx.stroke();
+                }
+                
+                ctx.beginPath();
+                ctx.arc(0, 0, this.starSize * 0.35, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.restore();
+            }
+
+            drawDNA(t) {
+                ctx.save();
+                ctx.lineWidth = 2 * this.scale;
+                
+                this.tiers.forEach((tier) => {
+                    let y = tier.y;
+                    let w = tier.w;
+                    let points = Math.floor(w / 8) + 8;
+                    let strand1 = [];
+                    let strand2 = [];
+
+                    for (let i = 0; i <= points; i++) {
+                        let pct = i / points;
+                        let xOffset = (pct - 0.5) * w;
+                        let angle = pct * Math.PI * tier.frequency + t * 1.8 + tier.phase;
+                        let wave = Math.sin(angle) * tier.amplitude;
+                        
+                        let px = this.x + xOffset;
+                        let py = y + wave;
+                        let pyOpp = y - wave;
+
+                        strand1.push({x: px, y: py});
+                        strand2.push({x: px, y: pyOpp});
+                    }
+
+                    ctx.strokeStyle = `hsla(${this.dnaHue + 20}, 85%, 65%, 0.35)`;
+                    ctx.lineWidth = 1 * this.scale;
+                    for (let i = 0; i < points; i += 2) {
+                        ctx.beginPath();
+                        ctx.moveTo(strand1[i].x, strand1[i].y);
+                        ctx.lineTo(strand2[i].x, strand2[i].y);
+                        ctx.stroke();
+                    }
+
+                    ctx.beginPath();
+                    ctx.moveTo(strand1[0].x, strand1[0].y);
+                    for (let i = 1; i < strand1.length; i++) {
+                        ctx.lineTo(strand1[i].x, strand1[i].y);
+                    }
+                    ctx.strokeStyle = `hsla(${this.dnaHue}, 100%, 65%, 0.9)`;
+                    ctx.lineWidth = 2.2 * this.scale;
+                    ctx.shadowBlur = 4 * this.scale;
+                    ctx.shadowColor = `hsla(${this.dnaHue}, 100%, 60%, 0.8)`;
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(strand2[0].x, strand2[0].y);
+                    for (let i = 1; i < strand2.length; i++) {
+                        ctx.lineTo(strand2[i].x, strand2[i].y);
+                    }
+                    ctx.strokeStyle = `hsla(${(this.dnaHue + 50) % 360}, 100%, 70%, 0.9)`;
+                    ctx.stroke();
+                });
+                ctx.restore();
+            }
+
+            drawDendritesAndSpines(t) {
+                ctx.save();
+                let spineIndex = 0;
+
+                this.tiers.forEach((tier) => {
+                    tier.dendrites.forEach((d) => {
+                        let baseX = this.x + d.offsetX;
+                        let baseY = tier.y + d.offsetY;
+                        
+                        ctx.strokeStyle = `rgba(45, 195, 110, 0.65)`;
+                        ctx.lineWidth = 1.3 * this.scale;
+                        ctx.beginPath();
+                        ctx.moveTo(baseX, baseY);
+                        
+                        let endX = baseX + Math.sin(d.angle) * d.length;
+                        let endY = baseY + d.length * 0.15;
+                        ctx.lineTo(endX, endY);
+                        ctx.stroke();
+
+                        for (let b = 0; b < d.branches; b++) {
+                            let bpct = (b + 1) / (d.branches + 1);
+                            let bx = baseX + (endX - baseX) * bpct;
+                            let by = baseY + (endY - baseY) * bpct;
+                            let bAngle = d.angle + (b % 2 === 0 ? 0.6 : -0.6);
+                            let blen = d.length * 0.45;
+                            let bEndX = bx + Math.sin(bAngle) * blen;
+                            let bEndY = by + Math.cos(bAngle) * blen * 0.5;
+
+                            ctx.beginPath();
+                            ctx.moveTo(bx, by);
+                            ctx.lineTo(bEndX, bEndY);
+                            ctx.stroke();
+
+                            for (let s = 0; s < Math.floor(d.spines / 2); s++) {
+                                let spct = (s + 1) / (Math.floor(d.spines / 2) + 1);
+                                let sx = bx + (bEndX - bx) * spct;
+                                let sy = by + (bEndY - by) * spct;
+                                this.drawSpine(sx, sy, t, spineIndex++);
+                            }
+                        }
+
+                        for (let s = 0; s < d.spines; s++) {
+                            let spct = (s + 1) / (d.spines + 1);
+                            let sx = baseX + (endX - baseX) * spct;
+                            let sy = baseY + (endY - baseY) * spct;
+                            this.drawSpine(sx, sy, t, spineIndex++);
+                        }
+                    });
+                });
+                ctx.restore();
+            }
+
+            drawSpine(x, y, t, index) {
+                let seed = this.lightPulseSeeds[index % this.lightPulseSeeds.length];
+                let blink = Math.sin(t * 12 * seed.rate + seed.phase);
+                let brightness = (blink + 1) / 2;
+                
+                let isOff = (Math.sin(t * 8 * seed.rate + seed.phase * 3) < -0.65);
+                if (isOff) brightness *= 0.15;
+
+                if (brightness > 0.2) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, seed.size * (0.6 + brightness * 0.6), 0, Math.PI * 2);
+                    ctx.fillStyle = seed.color;
+                    ctx.shadowBlur = seed.size * 3 * brightness;
+                    ctx.shadowColor = seed.color;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            }
+
+            drawAxonTrunk() {
+                ctx.save();
+                let startY = this.y - this.treeHeight * 0.25;
+                let endY = this.y;
+                
+                let segHeight = (endY - startY) / this.myelinCount;
+                for (let i = 0; i < this.myelinCount; i++) {
+                    let yTop = startY + i * segHeight;
+                    let yBot = yTop + segHeight - 2;
+                    let width = this.trunkBaseWidth * (1 + (i / this.myelinCount) * 0.3);
+
+                    ctx.fillStyle = `rgba(0, 160, 255, 0.25)`;
+                    ctx.strokeStyle = `rgba(0, 220, 255, 0.75)`;
+                    ctx.lineWidth = 1.5 * this.scale;
+                    
+                    ctx.beginPath();
+                    ctx.roundRect(this.x - width / 2, yTop, width, yBot - yTop, 4 * this.scale);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(this.x, yTop);
+                    ctx.lineTo(this.x, yBot);
+                    ctx.strokeStyle = '#ffd700';
+                    ctx.lineWidth = 2 * this.scale;
+                    ctx.stroke();
+                }
+
+                ctx.strokeStyle = 'rgba(0, 200, 255, 0.7)';
+                ctx.lineWidth = 2 * this.scale;
+                let rootCount = 7;
+                for (let r = 0; r < rootCount; r++) {
+                    let angle = (r / (rootCount - 1)) * Math.PI * 0.7 + Math.PI * 0.15;
+                    let rx = this.x + Math.cos(angle) * this.trunkBaseWidth * 2.5;
+                    let ry = endY + Math.sin(angle) * this.trunkBaseWidth * 0.7;
+                    ctx.beginPath();
+                    ctx.moveTo(this.x, endY - 2);
+                    ctx.quadraticCurveTo(
+                        this.x + Math.cos(angle) * this.trunkBaseWidth * 1.2,
+                        endY + 2,
+                        rx, ry
+                    );
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.arc(rx, ry, 2.5 * this.scale, 0, Math.PI * 2);
+                    ctx.fillStyle = '#00ffd5';
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            draw(t) {
+                this.drawAxonTrunk();
+                this.drawDendritesAndSpines(t);
+                this.drawDNA(t);
+                this.drawSomaStar(t);
+            }
+        }
+
+        function generateForest() {
+            trees = [];
+            let count = Math.max(12, Math.floor(width / 110));
+            
+            for (let i = 0; i < count; i++) {
+                let depth = random(0.2, 1.0);
+                let scale = depth * 1.1;
+                let x = random(width * 0.05, width * 0.95);
+                let y = height * 0.85 + (depth - 0.5) * height * 0.12;
+                
+                trees.push(new Tree(x, y, scale, depth));
+            }
+
+            trees.sort((a, b) => a.depth - b.depth);
+
+            snow = [];
+            for (let i = 0; i < 180; i++) {
+                snow.push({
+                    x: random(0, width),
+                    y: random(0, height),
+                    r: random(1, 2.5),
+                    speed: random(0.5, 1.5),
+                    drift: random(-0.5, 0.5)
+                });
+            }
+        }
+
+        function animate() {
+            time += 0.05;
+
+            let bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+            bgGrad.addColorStop(0, '#020612');
+            bgGrad.addColorStop(0.5, '#050f24');
+            bgGrad.addColorStop(1, '#081736');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.fillStyle = 'rgba(5, 20, 50, 0.6)';
+            ctx.beginPath();
+            ctx.ellipse(width / 2, height * 0.95, width * 0.7, height * 0.12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            for (let i = 0; i < 40; i++) {
+                let bx = (Math.sin(time * 0.1 + i) * 0.3 + 0.5) * width;
+                let by = ((i * 17) % height);
+                let br = 3 + (i % 6);
+                ctx.beginPath();
+                ctx.arc(bx, by, br, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(0, 212, 255, ${0.03 + (i % 5) * 0.02})`;
+                ctx.fill();
+            }
+
+            trees.forEach(tree => {
+                tree.draw(time);
+            });
+
+            ctx.fillStyle = 'rgba(230, 245, 255, 0.8)';
+            snow.forEach(s => {
+                s.y += s.speed;
+                s.x += Math.sin(time * 0.3 + s.drift) * 0.4;
+                if (s.y > height) {
+                    s.y = -10;
+                    s.x = random(0, width);
+                }
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        document.getElementById('regen-btn').addEventListener('click', generateForest);
+        window.addEventListener('resize', resize);
+        resize();
+        animate();
+    </script>
+</body>
+</html>

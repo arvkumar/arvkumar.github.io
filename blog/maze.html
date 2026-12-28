@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2D Reinforcement Learning Maze - Small & Fast</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0b101d;
+            color: #e2f0ff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        header {
+            text-align: center;
+            margin: 15px 0 10px 0;
+        }
+        h1 {
+            margin: 0;
+            font-size: 24px;
+            background: linear-gradient(45deg, #00d2ff, #00ff88, #ff3366);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.5px;
+        }
+        p.subtitle {
+            margin: 4px 0 0 0;
+            color: #a4c2e6;
+            font-size: 13px;
+        }
+        .container {
+            display: flex;
+            flex-direction: row;
+            gap: 20px;
+            max-width: 1000px;
+            width: 95%;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        .canvas-container {
+            background-color: #070b15;
+            border: 2px solid #1a2a47;
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        canvas {
+            display: block;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        canvas.placing-mode {
+            cursor: crosshair;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.4);
+        }
+        .sidebar {
+            flex: 1;
+            max-width: 360px;
+            background-color: #0e172a;
+            border: 1px solid #1e2e4f;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            flex: 1;
+            padding: 10px 14px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 13px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #0072ff, #00d4ff);
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(0, 212, 255, 0.5);
+        }
+        .btn-secondary {
+            background: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+        }
+        .btn-secondary:hover {
+            background: #334155;
+        }
+        .btn-set-start {
+            background: #1e293b;
+            color: #38bdf8;
+            border: 1px solid #0284c7;
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.15s ease;
+        }
+        .btn-set-start:hover {
+            background: #0284c7;
+            color: white;
+        }
+        .btn-set-start.active-placing {
+            background: #eab308;
+            color: #000;
+            border-color: #f59e0b;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+        .agent-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .agent-card {
+            background: #15223c;
+            border: 1px solid #23355a;
+            border-radius: 8px;
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+        .agent-card.winner {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.2);
+        }
+        .agent-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .agent-shape-icon {
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        .agent-name {
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .agent-meta {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        .agent-stats {
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 4px;
+        }
+        .status-box {
+            background: #090f1d;
+            border: 1px solid #1b2844;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .status-header {
+            font-weight: 600;
+            color: #38bdf8;
+            margin-bottom: 4px;
+        }
+        .legend-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 11px;
+            background: #111a2e;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #1e2e4f;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .tile-icon {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                align-items: center;
+            }
+            .sidebar {
+                width: 100%;
+                max-width: 500px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>2D Reinforcement Learning Maze Search</h1>
+        <p class="subtitle">Fast 11&times;11 Mini-Maze &bull; Goal-Biased RL Search</p>
+    </header>
+
+    <div class="container">
+        <div class="canvas-container">
+            <canvas id="mazeCanvas"></canvas>
+            <div id="placementTip" style="font-size: 11px; color: #38bdf8; margin-top: 8px; font-weight: 600;">
+                💡 Tip: Click "Set Start" next to an agent, then place on the maze!
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="controls">
+                <button class="btn-primary" id="btnNewRun">New Fast Maze</button>
+                <button class="btn-secondary" id="btnPause">Pause</button>
+            </div>
+
+            <div class="status-box">
+                <div class="status-header">SIMULATION STATUS</div>
+                <div id="simStatus">Exploring... Small maze (quick completions).</div>
+                <div id="winnerAlert" style="font-weight: bold; color: #00ff88; margin-top: 4px; display: none;"></div>
+            </div>
+
+            <div class="agent-list" id="agentList">
+                <!-- Agent cards dynamically populated -->
+            </div>
+
+            <div class="legend-grid">
+                <div class="legend-item">
+                    <div class="tile-icon" style="background: #eab308; box-shadow: 0 0 6px #eab308;"></div>
+                    <span>Default Start (1, 1)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="tile-icon" style="background: #ef4444; box-shadow: 0 0 6px #ef4444; border-radius: 50%;"></div>
+                    <span>Goal Exit (9, 9)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="tile-icon" style="background: #0284c7; opacity: 0.3;"></div>
+                    <span>Open Path</span>
+                </div>
+                <div class="legend-item">
+                    <div class="tile-icon" style="background: #091326; border: 1px solid #1e293b;"></div>
+                    <span>Wall Barrier</span>
+                </div>
+            </div>
+
+            <div class="status-box" style="font-size: 11px; color: #94a3b8;">
+                <strong>Fast Mode Configuration:</strong><br>
+                &bull; Mini-Maze: 11 &times; 11 grid (fast pathfinding)<br>
+                &bull; Exploration Bias: 2&times; likelihood toward Goal (Down/Right)<br>
+                &bull; Step Speed: ~250ms (responsive exploration)
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('mazeCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Compact Fast Maze Dimensions
+        const COLS = 11;
+        const ROWS = 11;
+        const CELL_SIZE = 38; // Larger cells for better visibility on small maze
+
+        canvas.width = COLS * CELL_SIZE;
+        canvas.height = ROWS * CELL_SIZE;
+
+        let maze = [];
+        let startCell = { r: 1, c: 1 };
+        let goalCell = { r: ROWS - 2, c: COLS - 2 };
+        let agents = [];
+        let simulationRunning = true;
+        let gameOver = false;
+        let winnerAgent = null;
+
+        let currentlyPlacingAgentId = null;
+
+        const AGENT_CONFIGS = [
+            { id: 1, name: "Agent 1 (Square)", color: "#ff3366", shape: "square", epsilon: 0.15, desc: "Balanced Exploit" },
+            { id: 2, name: "Agent 2 (Triangle)", color: "#00d2ff", shape: "triangle", epsilon: 0.35, desc: "High Exploration" },
+            { id: 3, name: "Agent 3 (Diamond)", color: "#ffa500", shape: "diamond", epsilon: 0.25, desc: "Mid Explorer" },
+            { id: 4, name: "Agent 4 (Pentagon)", color: "#c533ff", shape: "pentagon", epsilon: 0.50, desc: "Semi-Random" },
+            { id: 5, name: "Agent 5 (Circle)", color: "#00ff88", shape: "circle", epsilon: 0.05, desc: "Exploitative Greedy" }
+        ];
+
+        const ACTIONS = [
+            { dr: -1, dc: 0, name: "UP" },
+            { dr: 0, dc: 1, name: "RIGHT" },
+            { dr: 1, dc: 0, name: "DOWN" },
+            { dr: 0, dc: -1, name: "LEFT" }
+        ];
+
+        // Depth-First Search Maze Generation for 11x11 Grid
+        function generateMaze() {
+            maze = Array(ROWS).fill().map(() => Array(COLS).fill(1));
+
+            let stack = [];
+            let visited = Array(ROWS).fill().map(() => Array(COLS).fill(false));
+
+            let startR = 1, startC = 1;
+            maze[startR][startC] = 0;
+            visited[startR][startC] = true;
+            stack.push({ r: startR, c: startC });
+
+            while (stack.length > 0) {
+                let current = stack[stack.length - 1];
+                let neighbors = [];
+
+                let dirs = [
+                    { dr: -2, dc: 0, wallR: -1, wallC: 0 },
+                    { dr: 2, dc: 0, wallR: 1, wallC: 0 },
+                    { dr: 0, dc: -2, wallR: 0, wallC: -1 },
+                    { dr: 0, dc: 2, wallR: 0, wallC: 1 }
+                ];
+
+                for (let d of dirs) {
+                    let nr = current.r + d.dr;
+                    let nc = current.c + d.dc;
+                    if (nr > 0 && nr < ROWS - 1 && nc > 0 && nc < COLS - 1 && !visited[nr][nc]) {
+                        neighbors.push({ nr, nc, d });
+                    }
+                }
+
+                if (neighbors.length > 0) {
+                    let chosen = neighbors[Math.floor(Math.random() * neighbors.length)];
+                    maze[current.r + chosen.d.wallR][current.c + chosen.d.wallC] = 0;
+                    maze[chosen.nr][chosen.nc] = 0;
+                    visited[chosen.nr][chosen.nc] = true;
+                    stack.push({ r: chosen.nr, c: chosen.nc });
+                } else {
+                    stack.pop();
+                }
+            }
+
+            // Create 3-4 loop junctions so agents have multiple viable paths
+            for (let i = 0; i < 6; i++) {
+                let r = Math.floor(Math.random() * (ROWS - 2)) + 1;
+                let c = Math.floor(Math.random() * (COLS - 2)) + 1;
+                if (maze[r][c] === 1) {
+                    let openNeighbors = 0;
+                    if (maze[r-1][c] === 0) openNeighbors++;
+                    if (maze[r+1][c] === 0) openNeighbors++;
+                    if (maze[r][c-1] === 0) openNeighbors++;
+                    if (maze[r][c+1] === 0) openNeighbors++;
+                    if (openNeighbors >= 2) maze[r][c] = 0;
+                }
+            }
+
+            maze[startCell.r][startCell.c] = 0;
+            maze[goalCell.r][goalCell.c] = 0;
+        }
+
+        class RLAgent {
+            constructor(config, customR, customC) {
+                this.id = config.id;
+                this.name = config.name;
+                this.color = config.color;
+                this.shape = config.shape;
+                this.epsilon = config.epsilon;
+                this.desc = config.desc;
+
+                this.initialR = customR !== undefined ? customR : startCell.r;
+                this.initialC = customC !== undefined ? customC : startCell.c;
+
+                this.r = this.initialR;
+                this.c = this.initialC;
+                
+                this.steps = 0;
+                this.finished = false;
+                this.history = [{ r: this.r, c: this.c }];
+
+                this.qTable = {};
+                this.alpha = 0.25;
+                this.gamma = 0.95;
+            }
+
+            resetToStart() {
+                this.r = this.initialR;
+                this.c = this.initialC;
+                this.steps = 0;
+                this.finished = false;
+                this.history = [{ r: this.r, c: this.c }];
+            }
+
+            getQ(r, c) {
+                let key = `${r},${c}`;
+                if (!this.qTable[key]) {
+                    this.qTable[key] = [0, 0, 0, 0];
+                }
+                return this.qTable[key];
+            }
+
+            chooseAction() {
+                let q = this.getQ(this.r, this.c);
+                if (Math.random() < this.epsilon) {
+                    // Explore with 2x likelihood towards Goal (Down & Right)
+                    let weights = ACTIONS.map(act => {
+                        let movesTowardGoalR = (act.dr > 0 && this.r < goalCell.r) || (act.dr < 0 && this.r > goalCell.r);
+                        let movesTowardGoalC = (act.dc > 0 && this.c < goalCell.c) || (act.dc < 0 && this.c > goalCell.c);
+                        return (movesTowardGoalR || movesTowardGoalC) ? 2.0 : 1.0;
+                    });
+
+                    let totalWeight = weights.reduce((a, b) => a + b, 0);
+                    let rand = Math.random() * totalWeight;
+                    let cumSum = 0;
+                    for (let i = 0; i < ACTIONS.length; i++) {
+                        cumSum += weights[i];
+                        if (rand <= cumSum) return i;
+                    }
+                    return Math.floor(Math.random() * ACTIONS.length);
+                } else {
+                    // Exploit: argmax Q
+                    let maxVal = Math.max(...q);
+                    let bestActions = [];
+                    for (let a = 0; a < q.length; a++) {
+                        if (q[a] === maxVal) bestActions.push(a);
+                    }
+                    return bestActions[Math.floor(Math.random() * bestActions.length)];
+                }
+            }
+
+            step() {
+                if (this.finished) return;
+
+                let actionIdx = this.chooseAction();
+                let dir = ACTIONS[actionIdx];
+                let nextR = this.r + dir.dr;
+                let nextC = this.c + dir.dc;
+
+                let reward = -0.1;
+
+                if (nextR < 0 || nextR >= ROWS || nextC < 0 || nextC >= COLS || maze[nextR][nextC] === 1) {
+                    reward = -0.5; // Wall penalty
+                    nextR = this.r;
+                    nextC = this.c;
+                } else if (nextR === goalCell.r && nextC === goalCell.c) {
+                    reward = 100.0; // Goal reward
+                    this.finished = true;
+                }
+
+                let currentQ = this.getQ(this.r, this.c)[actionIdx];
+                let nextMaxQ = Math.max(...this.getQ(nextR, nextC));
+                this.getQ(this.r, this.c)[actionIdx] = currentQ + this.alpha * (reward + this.gamma * nextMaxQ - currentQ);
+
+                this.r = nextR;
+                this.c = nextC;
+                this.steps++;
+                this.history.push({ r: this.r, c: this.c });
+
+                if (this.history.length > 100) {
+                    this.history.shift();
+                }
+            }
+        }
+
+        function initSimulation() {
+            generateMaze();
+            gameOver = false;
+            winnerAgent = null;
+            currentlyPlacingAgentId = null;
+            canvas.classList.remove('placing-mode');
+            document.getElementById('placementTip').innerHTML = `💡 Tip: Click "Set Start" next to an agent, then place on the maze!`;
+
+            agents = AGENT_CONFIGS.map(cfg => new RLAgent(cfg, startCell.r, startCell.c));
+
+            document.getElementById('simStatus').innerText = "Agents seeking goal (Fast 11×11 maze)...";
+            document.getElementById('winnerAlert').style.display = 'none';
+
+            updateAgentListUI();
+        }
+
+        function getShapeSymbol(shape) {
+            switch(shape) {
+                case 'square': return '■';
+                case 'triangle': return '▲';
+                case 'diamond': return '◆';
+                case 'pentagon': return '⬟';
+                case 'circle': return '●';
+                default: return '●';
+            }
+        }
+
+        function togglePlaceMode(agentId) {
+            if (currentlyPlacingAgentId === agentId) {
+                currentlyPlacingAgentId = null;
+                canvas.classList.remove('placing-mode');
+                document.getElementById('placementTip').innerHTML = `💡 Tip: Click "Set Start" next to an agent, then place on the maze!`;
+            } else {
+                currentlyPlacingAgentId = agentId;
+                canvas.classList.add('placing-mode');
+                let agent = agents.find(a => a.id === agentId);
+                document.getElementById('placementTip').innerHTML = `<span style="color: ${agent.color};">📍 Click anywhere on an open pathway to place ${agent.name}!</span>`;
+            }
+            updateAgentListUI();
+        }
+
+        function updateAgentListUI() {
+            const listContainer = document.getElementById('agentList');
+            listContainer.innerHTML = '';
+
+            agents.forEach(agent => {
+                let card = document.createElement('div');
+                card.className = `agent-card ${agent.finished && agent === winnerAgent ? 'winner' : ''}`;
+                
+                let isPlacing = currentlyPlacingAgentId === agent.id;
+                let placeBtnText = isPlacing ? "Placing..." : "Set Start";
+                let placeBtnClass = isPlacing ? "btn-set-start active-placing" : "btn-set-start";
+
+                let finishedBadge = agent.finished 
+                    ? `<span style="color: #00ff88; font-weight: bold;">✔ Finished (${agent.steps} steps)</span>`
+                    : `<span style="color: #94a3b8;">Steps: ${agent.steps}</span>`;
+
+                card.innerHTML = `
+                    <div class="agent-info">
+                        <span class="agent-shape-icon" style="color: ${agent.color}; font-size: 18px;">
+                            ${getShapeSymbol(agent.shape)}
+                        </span>
+                        <div>
+                            <div class="agent-name">${agent.name}</div>
+                            <div class="agent-meta">&epsilon; = ${agent.epsilon} (${agent.desc})</div>
+                            <div class="agent-meta" style="color: #60a5fa;">Pos: (${agent.initialR}, ${agent.initialC})</div>
+                        </div>
+                    </div>
+                    <div class="agent-stats">
+                        <button class="${placeBtnClass}" onclick="togglePlaceMode(${agent.id})">${placeBtnText}</button>
+                        ${finishedBadge}
+                    </div>
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        function drawShape(ctx, shape, x, y, size) {
+            ctx.beginPath();
+            if (shape === 'square') {
+                ctx.rect(x - size, y - size, size * 2, size * 2);
+            } else if (shape === 'triangle') {
+                ctx.moveTo(x, y - size * 1.1);
+                ctx.lineTo(x + size * 1.1, y + size * 0.9);
+                ctx.lineTo(x - size * 1.1, y + size * 0.9);
+                ctx.closePath();
+            } else if (shape === 'diamond') {
+                ctx.moveTo(x, y - size * 1.2);
+                ctx.lineTo(x + size * 1.2, y);
+                ctx.lineTo(x, y + size * 1.2);
+                ctx.lineTo(x - size * 1.2, y);
+                ctx.closePath();
+            } else if (shape === 'pentagon') {
+                for (let i = 0; i < 5; i++) {
+                    let angle = (i * 2 * Math.PI / 5) - Math.PI / 2;
+                    let px = x + Math.cos(angle) * size * 1.1;
+                    let py = y + Math.sin(angle) * size * 1.1;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+            } else if (shape === 'circle') {
+                ctx.arc(x, y, size, 0, Math.PI * 2);
+            }
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Maze Corridors & Barriers
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (maze[r][c] === 1) {
+                        ctx.fillStyle = '#091326';
+                        ctx.fillRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                        ctx.strokeStyle = '#1b2d4f';
+                        ctx.lineWidth = 0.5;
+                        ctx.strokeRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                    } else {
+                        ctx.fillStyle = '#060d1b';
+                        ctx.fillRect(c * CELL_SIZE, r * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                    }
+                }
+            }
+
+            // 2. Start marker (S)
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(startCell.c * CELL_SIZE + 3, startCell.r * CELL_SIZE + 3, CELL_SIZE - 6, CELL_SIZE - 6);
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('S', startCell.c * CELL_SIZE + CELL_SIZE / 2, startCell.r * CELL_SIZE + CELL_SIZE / 2 + 4.5);
+
+            // Goal marker (G)
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            let gx = goalCell.c * CELL_SIZE + CELL_SIZE / 2;
+            let gy = goalCell.r * CELL_SIZE + CELL_SIZE / 2;
+            ctx.arc(gx, gy, CELL_SIZE / 2 - 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('G', gx, gy + 4.5);
+
+            // 3. Render Exploration Trails
+            agents.forEach(agent => {
+                if (agent.history.length > 1) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = agent.color;
+                    ctx.globalAlpha = 0.35;
+                    ctx.lineWidth = 4.5;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    
+                    let startPos = agent.history[0];
+                    ctx.moveTo(startPos.c * CELL_SIZE + CELL_SIZE / 2, startPos.r * CELL_SIZE + CELL_SIZE / 2);
+                    for (let i = 1; i < agent.history.length; i++) {
+                        let pt = agent.history[i];
+                        ctx.lineTo(pt.c * CELL_SIZE + CELL_SIZE / 2, pt.r * CELL_SIZE + CELL_SIZE / 2);
+                    }
+                    ctx.stroke();
+                    ctx.globalAlpha = 1.0;
+                }
+            });
+
+            // 4. Render Agents with Custom Shapes
+            agents.forEach(agent => {
+                let ax = agent.c * CELL_SIZE + CELL_SIZE / 2;
+                let ay = agent.r * CELL_SIZE + CELL_SIZE / 2;
+
+                ctx.save();
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = agent.color;
+                ctx.fillStyle = agent.color;
+                
+                drawShape(ctx, agent.shape, ax, ay, 9);
+                ctx.restore();
+            });
+        }
+
+        // Handle Canvas Clicks for Start Location Placement
+        canvas.addEventListener('click', (e) => {
+            if (currentlyPlacingAgentId === null) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+
+            const c = Math.floor(clickX / CELL_SIZE);
+            const r = Math.floor(clickY / CELL_SIZE);
+
+            if (r >= 0 && r < ROWS && c >= 0 && c < COLS && maze[r][c] === 0) {
+                let agent = agents.find(a => a.id === currentlyPlacingAgentId);
+                if (agent) {
+                    agent.initialR = r;
+                    agent.initialC = c;
+                    agent.resetToStart();
+                    
+                    gameOver = false;
+                    winnerAgent = null;
+                    document.getElementById('simStatus').innerText = "Agents seeking goal (Fast 11×11 maze)...";
+                    document.getElementById('winnerAlert').style.display = 'none';
+                    
+                    currentlyPlacingAgentId = null;
+                    canvas.classList.remove('placing-mode');
+                    document.getElementById('placementTip').innerHTML = `💡 Tip: Click "Set Start" next to an agent, then place on the maze!`;
+                    
+                    updateAgentListUI();
+                }
+            } else {
+                alert("Cannot place agent inside a wall! Please click an open corridor path.");
+            }
+        });
+
+        let lastUpdate = 0;
+        const STEP_DELAY = 250; // Fast step speed: 250ms per step
+
+        function updateLoop(timestamp) {
+            if (simulationRunning && !gameOver && currentlyPlacingAgentId === null) {
+                if (timestamp - lastUpdate > STEP_DELAY) {
+                    lastUpdate = timestamp;
+
+                    agents.forEach(agent => {
+                        if (!agent.finished) {
+                            agent.step();
+
+                            if (agent.finished && !gameOver) {
+                                gameOver = true;
+                                winnerAgent = agent;
+                                document.getElementById('simStatus').innerHTML = `<strong>Goal Reached!</strong>`;
+                                let alertEl = document.getElementById('winnerAlert');
+                                alertEl.innerHTML = `🏆 ${agent.name} REACHED THE GOAL FIRST IN ${agent.steps} STEPS!`;
+                                alertEl.style.display = 'block';
+                            }
+                        }
+                    });
+
+                    updateAgentListUI();
+                }
+            }
+
+            draw();
+            requestAnimationFrame(updateLoop);
+        }
+
+        document.getElementById('btnNewRun').addEventListener('click', () => {
+            initSimulation();
+        });
+
+        const pauseBtn = document.getElementById('btnPause');
+        pauseBtn.addEventListener('click', () => {
+            simulationRunning = !simulationRunning;
+            pauseBtn.innerText = simulationRunning ? "Pause" : "Resume";
+            pauseBtn.className = simulationRunning ? "btn-secondary" : "btn-primary";
+        });
+
+        initSimulation();
+        requestAnimationFrame(updateLoop);
+    </script>
+</body>
+</html>
